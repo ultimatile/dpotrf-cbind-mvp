@@ -226,6 +226,7 @@ static void test_nb_sweep(void) {
             memcpy(ref, a0, sz * sizeof(double));
             int ref_info = poc_dpotf2(uplo, n, ref, lda);
             CHECK(ref_info == 0, "nb-sweep reference dpotf2 failed n=%d uplo=%c INFO=%d", n, uplo, ref_info);
+            if (ref_info != 0) { free(a0); free(ref); continue; }
             for (size_t bi = 0; bi < sizeof(nbs)/sizeof(nbs[0]); bi++) {
                 double *am = xmalloc(sz * sizeof(double));
                 memcpy(am, a0, sz * sizeof(double));

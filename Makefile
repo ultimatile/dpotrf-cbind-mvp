@@ -31,7 +31,7 @@ src/dpotf2.o: include/poc_lapack.h src/poc_internal.h
 src/dpotrf.o: include/poc_lapack.h src/poc_internal.h src/blas3.h
 src/blas3.o:  src/blas3.h
 
-test_dpotrf: test/test_dpotrf.c $(LIB)
+test_dpotrf: test/test_dpotrf.c include/poc_lapack.h src/blas3.h $(LIB)
 	$(CC) $(CFLAGS) $(INCLUDE) $(TEST_INC) $< $(LIB) $(TEST_LIB) -o $@
 
 test: test_dpotrf
