@@ -14,7 +14,8 @@
  *   - the input matrix A is overwritten in place by its Cholesky factor.
  *   - INFO-style return: 0 success; k>0 means the leading minor of order k is
  *     not positive definite (1-based, as in LAPACK); <0 means the |info|-th
- *     argument was invalid (LAPACK calls XERBLA here; we return the code).
+ *     argument was invalid (LAPACK calls XERBLA here; we return the code). A
+ *     NULL `a` with n>0 returns -3 — a C-API addition Fortran LAPACK lacks.
  */
 #ifndef POC_LAPACK_H
 #define POC_LAPACK_H

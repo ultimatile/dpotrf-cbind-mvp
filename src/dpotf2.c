@@ -17,7 +17,7 @@
 int poc_dpotf2(char uplo, int n, double *a, int lda)
 {
     char u;
-    int info = poc_chol_validate(uplo, n, lda, &u);
+    int info = poc_chol_validate(uplo, n, a, lda, &u);
     if (info != 0) return info;
 
     if (u == 'L') {
