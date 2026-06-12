@@ -20,7 +20,7 @@
 int poc_dpotrf(char uplo, int n, double *a, int lda, int nb)
 {
     char u;
-    int info = poc_chol_validate(uplo, n, lda, &u);
+    int info = poc_chol_validate(uplo, n, a, lda, &u);
     if (info != 0) return info;
 
     if (nb <= 1 || nb >= n) return poc_dpotf2(u, n, a, lda);

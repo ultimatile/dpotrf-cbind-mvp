@@ -85,13 +85,17 @@ relative residual `< 1e-10` (observed margins ≥4 orders).
   symmetric fixtures would mask). The factor-vs-oracle comparison (not reconstruction residual) is
   the element-wise check that catches transpose/layout bugs.
 - **Block-driving (F4)**: vary `nb ∈ {1,2,8,16,32}` and assert `poc_dpotrf` agrees with both the
-  oracle and `poc_dpotf2` (cross-API sibling consistency). Varying nb guards against an
-  implementation that hardcodes/ignores the public `nb`.
+  oracle and `poc_dpotf2` (cross-API sibling consistency) across block sizes. NOTE: because the
+  blocked and unblocked paths produce identical output, this checks numerical correctness for each
+  `nb` but does NOT prove the blocked path actually executed — an implementation that ignored `nb`
+  and always fell back to unblocked would still pass. Proving `1 < nb < n` drives the blocked path
+  needs white-box instrumentation; see Deferred items.
 - **Trailing-block failure (F2)**: for **both** L and U, identity matrix with a deep negative
   diagonal (n=40, A(k,k)=-1, k=20, small nb) → assert `poc` INFO == oracle INFO == `k+1`.
 - **Non-SPD small**: `[[1,2],[2,1]]` (eigenvalues 3,-1) → INFO==2 == oracle, both uplo.
 - **API edges (F5)**: `n=0` with lda=1 → 0 (success, empty); `n=0` with lda=0 → -4; `uplo='X'` → -1;
-  `n<0` → -2; `lda<max(1,n)` → -4; lowercase `l`/`u` exercised in the success grid.
+  `n<0` → -2; `NULL a` with n>0 → -3; `n=0` with `NULL a` → 0 (empty, a unused); `lda<max(1,n)` → -4;
+  lowercase `l`/`u` exercised in the success grid.
 
 ## Implementation guards (assertions, not comments)
 
@@ -125,6 +129,12 @@ relative residual `< 1e-10` (observed margins ≥4 orders).
   prioritizes correctness with naive kernels. resolution-point: benchmarking phase.
 - deferred — recursive `dpotrf2` structure port. reason: diagonal block uses unblocked dpotf2;
   equivalence verified. resolution-point: only if exact structural reproduction is required.
+- deferred — observable proof that `1 < nb < n` drives the blocked path. reason: blocked and
+  unblocked produce identical output, so no black-box test can distinguish them; an `nb`-ignoring
+  fallback would pass the numerical suite. A faithful check needs white-box instrumentation (a
+  test-only counter/hook in the blocked loop), which the MVP does not add to keep the shipped
+  library free of test state. resolution-point: when mutation-coverage of the `nb` contract is
+  required, add a `#ifdef`-guarded blocked-step counter and assert it in the nb sweep.
 
 Intentional deviations (NOT inconclusive): negative-INFO instead of XERBLA stop; tolerance match
 (not bit-exact) with the oracle because the summation order differs from DDOT/DGEMV.

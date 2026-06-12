@@ -207,7 +207,11 @@ static void test_success_grid(void) {
     printf("  max factor diff %.2e, max recon residual %.2e\n", maxfac, maxres);
 }
 
-/* ---------- Section C: nb sweep + cross-API (dpotrf vs dpotf2 vs oracle) ---------- */
+/* ---------- Section C: nb sweep + cross-API (dpotrf vs dpotf2 vs oracle) ----------
+ * Checks numerical correctness across block sizes. It does NOT prove the blocked
+ * path executed: blocked and unblocked produce identical output, so an nb-ignoring
+ * fallback would also pass. Observable proof of nb-driven blocking is deferred
+ * (would need a white-box hook); see PLAN.md Deferred items. */
 static void test_nb_sweep(void) {
     printf("[C] nb sweep + cross-API consistency\n");
     int nbs[] = {1, 2, 8, 16, 32};
@@ -286,8 +290,12 @@ static void test_arg_edges(void) {
     CHECK(poc_dpotf2('L', -1, dummy, 2) == -2, "negative n should be -2");
     CHECK(poc_dpotf2('L', 2, dummy, 1) == -4, "lda<n should be -4");
     CHECK(poc_dpotrf('L', 2, dummy, 1, 1) == -4, "blocked lda<n should be -4");
-    /* n=0 is a valid empty problem: lda>=1 succeeds, lda=0 fails on lda<max(1,n) */
+    /* NULL matrix with n>0 returns -3 instead of dereferencing (C-API addition) */
+    CHECK(poc_dpotf2('L', 2, NULL, 2) == -3, "NULL a with n>0 should be -3");
+    CHECK(poc_dpotrf('L', 2, NULL, 2, 1) == -3, "blocked NULL a with n>0 should be -3");
+    /* n=0 is a valid empty problem: lda>=1 succeeds (a unused), lda=0 fails */
     CHECK(poc_dpotf2('U', 0, dummy, 1) == 0, "n=0 lda=1 should be 0");
+    CHECK(poc_dpotf2('U', 0, NULL, 1) == 0, "n=0 NULL a should be 0 (a unused)");
     CHECK(poc_dpotf2('U', 0, dummy, 0) == -4, "n=0 lda=0 should be -4");
 }
 
