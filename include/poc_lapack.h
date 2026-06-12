@@ -30,7 +30,8 @@ extern "C" {
  *   uplo  'U'/'u': factor A = U^T U, U stored in the upper triangle.
  *         'L'/'l': factor A = L L^T, L stored in the lower triangle.
  *   n     order of A (n >= 0).
- *   a     column-major matrix, overwritten by the factor.
+ *   a     column-major matrix, overwritten by the factor. May be NULL when
+ *         n == 0 (empty matrix, unused); n > 0 requires storage (else INFO -3).
  *   lda   leading dimension, lda >= max(1, n).
  *
  * Returns 0 on success, k>0 on a non-positive-definite leading minor of order k,
