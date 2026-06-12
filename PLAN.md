@@ -49,8 +49,9 @@ int poc_dpotf2(char uplo, int n, double *a, int lda);                 /* unblock
 int poc_dpotrf(char uplo, int n, double *a, int lda, int nb);         /* blocked; nb<=1||nb>=n -> poc_dpotf2 */
 ```
 
-Argument validation (before any compute), returning negative info instead of calling XERBLA:
-`uplo ∉ {U,u,L,l} → -1`, `n < 0 → -2`, `lda < max(1,n) → -4`. After validation, **normalize**
+Argument validation (before any compute), returning negative info instead of calling XERBLA, in
+order `uplo → n → a → lda`: `uplo ∉ {U,u,L,l} → -1`, `n < 0 → -2`, `NULL a with n>0 → -3` (checked
+before `lda`, so a NULL pointer yields -3 not -4), `lda < max(1,n) → -4`. After validation, **normalize**
 `uplo = toupper(uplo)` and dispatch on `'U'/'L'` (condition F1: a literal `if(=='L') else /*U*/`
 would misroute lowercase `'l'` to the Upper path).
 
