@@ -9,8 +9,10 @@ reimplement the reference BLAS operations those routines call.
 
 - **Upstream project:** Reference-LAPACK (netlib LAPACK)
 - **Source URL:** https://github.com/Reference-LAPACK/lapack
-- **Ported source files:** `SRC/dpotf2.f`, `SRC/dpotrf.f` (and the blocked
-  structure of `SRC/dpotrf2.f`); BLAS reference kernels `dgemm`/`dsyrk`/`dtrsm`.
+- **Ported source files:** `SRC/dpotf2.f` (unblocked) and `SRC/dpotrf.f` (the
+  right-looking blocked driver); BLAS reference kernels `dgemm`/`dsyrk`/`dtrsm`.
+  The recursive `SRC/dpotrf2.f` was intentionally not ported — diagonal blocks
+  use the unblocked `dpotf2` (see the modifications below).
 - **License:** modified BSD (BSD-3-Clause).
 - **License compatibility:** BSD-3-Clause is permissive and compatible with use
   here; this attribution surface retains the upstream copyright notice, the
