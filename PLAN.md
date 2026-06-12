@@ -117,12 +117,10 @@ relative residual `< 1e-10` (observed margins ≥4 orders).
 
 ## Inconclusive / Deferred items (discovery contract for Phase 2)
 
-- deferred — separate `src/blas3.c` kernels (`dsyrk/dgemm/dtrsm`) are NOT yet verified in isolation;
-  the scratch validated the **fused** inline loops. reason: production modularizes them.
-  resolution-point: at implement time, cross-check the modular kernels reproduce the fused-scratch
-  result and the oracle on the same grid (a kernel-level unit assertion, not just end-to-end).
-  expected branches: if modular kernels match oracle → continue per plan; if they diverge →
-  the modularization introduced a side/trans/layout bug → fix kernel, do not touch the driver logic.
+- resolved (at implement time) — separate `src/blas3.c` kernels (`dsyrk/dgemm/dtrsm`) are now
+  verified in isolation: test Section A compares each kernel element-for-element against cblas
+  across the used trans/side/uplo combinations, so a modular-kernel bug is caught directly, not
+  only end-to-end. (Original concern: the research scratch validated only the **fused** inline loops.)
 - deferred — `nb` auto-selection (ILAENV equivalent). reason: MVP uses a fixed caller-supplied nb.
   resolution-point: performance/tuning phase.
 - deferred — high-performance BLAS-3 (cache blocking / SIMD / external BLAS link). reason: MVP
