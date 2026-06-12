@@ -26,6 +26,11 @@ $(LIB): $(LIB_OBJ)
 %.o: %.c
 	$(CC) $(CFLAGS) $(INCLUDE) -c $< -o $@
 
+# Explicit header prerequisites so edits to internal headers trigger rebuilds.
+src/dpotf2.o: include/poc_lapack.h src/poc_internal.h
+src/dpotrf.o: include/poc_lapack.h src/poc_internal.h src/blas3.h
+src/blas3.o:  src/blas3.h
+
 test_dpotrf: test/test_dpotrf.c $(LIB)
 	$(CC) $(CFLAGS) $(INCLUDE) $(TEST_INC) $< $(LIB) $(TEST_LIB) -o $@
 

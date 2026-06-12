@@ -26,6 +26,19 @@
 static int g_fail = 0;
 #define CHECK(cond, ...) do { if (!(cond)) { g_fail++; printf("  FAIL: "); printf(__VA_ARGS__); printf("\n"); } } while (0)
 
+/* allocation wrappers: a NULL here would otherwise segfault and hide the real
+ * test outcome, so fail loudly and deterministically instead. */
+static void *xmalloc(size_t n) {
+    void *p = malloc(n);
+    if (!p) { fprintf(stderr, "FATAL: allocation failed (%zu bytes)\n", n); exit(2); }
+    return p;
+}
+static void *xcalloc(size_t n, size_t sz) {
+    void *p = calloc(n, sz);
+    if (!p) { fprintf(stderr, "FATAL: allocation failed (%zu x %zu bytes)\n", n, sz); exit(2); }
+    return p;
+}
+
 /* deterministic LCG in [-0.5, 0.5) */
 static double rnd(unsigned *s) {
     *s = *s * 1664525u + 1013904223u;
@@ -46,7 +59,7 @@ static double maxdiff(const double *x, const double *y, size_t n) {
 /* SPD fixture A = M^T M + n*I, both triangles filled (eigenvalues >= n > 0). */
 static void fill_spd(double *a, int n, int lda, unsigned seed) {
     int ld = lda;
-    double *M = calloc((size_t)ld * (n > 0 ? n : 1), sizeof(double));
+    double *M = xcalloc((size_t)ld * (n > 0 ? n : 1), sizeof(double));
     unsigned s = seed;
     for (int j = 0; j < n; j++)
         for (int i = 0; i < n; i++)
@@ -70,10 +83,10 @@ static void test_kernels(void) {
     char tcombo[4][2] = {{'N','N'},{'N','T'},{'T','N'},{'T','T'}};
     for (int c = 0; c < 4; c++) {
         int m = 5, n = 4, k = 3, lda = (tcombo[c][0]=='N'?m:k)+1, ldb = (tcombo[c][1]=='N'?k:n)+1, ldc = m + 1;
-        double *A = calloc((size_t)lda*8, sizeof(double));
-        double *B = calloc((size_t)ldb*8, sizeof(double));
-        double *C1 = calloc((size_t)ldc*8, sizeof(double));
-        double *C2 = calloc((size_t)ldc*8, sizeof(double));
+        double *A = xcalloc((size_t)lda*8, sizeof(double));
+        double *B = xcalloc((size_t)ldb*8, sizeof(double));
+        double *C1 = xcalloc((size_t)ldc*8, sizeof(double));
+        double *C2 = xcalloc((size_t)ldc*8, sizeof(double));
         for (size_t i = 0; i < (size_t)lda*8; i++) A[i] = rnd(&s);
         for (size_t i = 0; i < (size_t)ldb*8; i++) B[i] = rnd(&s);
         for (size_t i = 0; i < (size_t)ldc*8; i++) C1[i] = C2[i] = rnd(&s);
@@ -87,9 +100,9 @@ static void test_kernels(void) {
     char us[2] = {'L','U'}, ts[2] = {'N','T'};
     for (int ui = 0; ui < 2; ui++) for (int ti = 0; ti < 2; ti++) {
         int n = 5, k = 3, lda = (ts[ti]=='N'?n:k)+1, ldc = n + 1;
-        double *A = calloc((size_t)lda*8, sizeof(double));
-        double *C1 = calloc((size_t)ldc*8, sizeof(double));
-        double *C2 = calloc((size_t)ldc*8, sizeof(double));
+        double *A = xcalloc((size_t)lda*8, sizeof(double));
+        double *C1 = xcalloc((size_t)ldc*8, sizeof(double));
+        double *C2 = xcalloc((size_t)ldc*8, sizeof(double));
         for (size_t i = 0; i < (size_t)lda*8; i++) A[i] = rnd(&s);
         for (size_t i = 0; i < (size_t)ldc*8; i++) C1[i] = C2[i] = rnd(&s);
         poc_dsyrk(us[ui], ts[ti], n, k, -1.0, A, lda, 1.0, C1, ldc);
@@ -110,9 +123,9 @@ static void test_kernels(void) {
         char side=combos[c][0], uplo=combos[c][1], tra=combos[c][2], diag=combos[c][3];
         int m = 5, n = 4;
         int ka = (side=='L') ? m : n, lda = ka + 1, ldb = m + 1;
-        double *A = calloc((size_t)lda*(ka+1), sizeof(double));
-        double *B1 = calloc((size_t)ldb*8, sizeof(double));
-        double *B2 = calloc((size_t)ldb*8, sizeof(double));
+        double *A = xcalloc((size_t)lda*(ka+1), sizeof(double));
+        double *B1 = xcalloc((size_t)ldb*8, sizeof(double));
+        double *B2 = xcalloc((size_t)ldb*8, sizeof(double));
         /* diagonally dominant triangular A so the solve is well-conditioned */
         for (int j = 0; j < ka; j++) for (int i = 0; i < ka; i++) AT(A,i,j,lda) = rnd(&s);
         for (int i = 0; i < ka; i++) AT(A,i,i,lda) = 4.0 + (double)i * 0.1;
@@ -155,9 +168,9 @@ static void test_success_grid(void) {
         for (size_t si = 0; si < sizeof(sizes)/sizeof(sizes[0]); si++) {
             int n = sizes[si], lda = n + 3;
             size_t sz = (size_t)lda * (n > 0 ? n : 1);
-            double *a0 = calloc(sz, sizeof(double));
-            double *am = malloc(sz * sizeof(double));
-            double *al = malloc(sz * sizeof(double));
+            double *a0 = xcalloc(sz, sizeof(double));
+            double *am = xmalloc(sz * sizeof(double));
+            double *al = xmalloc(sz * sizeof(double));
             fill_spd(a0, n, lda, 12345u + (unsigned)si * 7u + (unsigned)ui);
             memcpy(am, a0, sz * sizeof(double));
             memcpy(al, a0, sz * sizeof(double));
@@ -206,14 +219,15 @@ static void test_nb_sweep(void) {
         for (size_t si = 0; si < sizeof(sizes)/sizeof(sizes[0]); si++) {
             int n = sizes[si], lda = n + 1;
             size_t sz = (size_t)lda * n;
-            double *a0 = calloc(sz, sizeof(double));
+            double *a0 = xcalloc(sz, sizeof(double));
             fill_spd(a0, n, lda, 555u + (unsigned)si + (unsigned)ui * 13u);
             /* reference unblocked result via dpotf2 */
-            double *ref = malloc(sz * sizeof(double));
+            double *ref = xmalloc(sz * sizeof(double));
             memcpy(ref, a0, sz * sizeof(double));
-            poc_dpotf2(uplo, n, ref, lda);
+            int ref_info = poc_dpotf2(uplo, n, ref, lda);
+            CHECK(ref_info == 0, "nb-sweep reference dpotf2 failed n=%d uplo=%c INFO=%d", n, uplo, ref_info);
             for (size_t bi = 0; bi < sizeof(nbs)/sizeof(nbs[0]); bi++) {
-                double *am = malloc(sz * sizeof(double));
+                double *am = xmalloc(sz * sizeof(double));
                 memcpy(am, a0, sz * sizeof(double));
                 int info = poc_dpotrf(uplo, n, am, lda, nbs[bi]);
                 CHECK(info == 0, "nb=%d n=%d uplo=%c INFO=%d", nbs[bi], n, uplo, info);
@@ -238,8 +252,8 @@ static void test_trailing_failure(void) {
         char uplo = uplos[ui];
         int n = 40, lda = n, k = 20; /* identity with one deep negative pivot */
         size_t sz = (size_t)lda * n;
-        double *am = calloc(sz, sizeof(double));
-        double *al = calloc(sz, sizeof(double));
+        double *am = xcalloc(sz, sizeof(double));
+        double *al = xcalloc(sz, sizeof(double));
         for (int i = 0; i < n; i++) { AT(am,i,i,lda) = 1.0; AT(al,i,i,lda) = 1.0; }
         AT(am,k,k,lda) = -1.0; AT(al,k,k,lda) = -1.0;
         int ip = poc_dpotrf(uplo, n, am, lda, 8);
